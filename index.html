@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Diário de Oração Digital</title>
+    <style>
+        /* Reset e Configurações de Layout */
+        * { box-sizing: border-box; }
+        body { 
+            font-family: 'Segoe UI', Arial, sans-serif; 
+            background-color: #f0f0f0; 
+            padding: 20px; 
+            margin: 0;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .container { 
+            width: 100%;
+            max-width: 900px; 
+            background: white; 
+            border: 1px solid #ccc;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.05); 
+        }
+
+        /* Cabeçalho inspirado na imagem enviada */
+        header {
+            background-color: #e0e0e0;
+            padding: 15px;
+            text-align: center;
+            border-bottom: 2px solid #999;
+        }
+        header h2 {
+            margin: 0;
+            color: #333;
+            font-size: 1.5rem;
+            font-weight: bold;
+        }
+
+        /* Tabela com bordas corrigidas */
+        table { 
+            width: 100%; 
+            border-collapse: collapse; /* Une as bordas para evitar linhas duplas/grossas */
+            table-layout: fixed; /* Divide 50% exato para cada lado */
+        }
+        
+        th, td { 
+            border: 1px solid #999; /* Cor de borda uniforme e visível */
+            padding: 0; 
+            margin: 0;
+        }
+
+        th { 
+            background-color: #f5f5f5; 
+            padding: 10px;
+            font-size: 0.9rem;
+            color: #444;
+            text-transform: uppercase;
+        }
+
+        /* Áreas de texto integradas às células */
+        textarea { 
+            width: 100%; 
+            border: none; 
+            padding: 12px;
+            display: block;
+            resize: vertical; 
+            outline: none; 
+            font-family: inherit; 
+            font-size: 1rem;
+            line-height: 1.4;
+            background: transparent;
+            min-height: 50px;
+        }
+
+        textarea:focus {
+            background-color: #fffde7; /* Destaque suave ao digitar */
+        }
+
+        /* Painel de Controle */
+        .controls { 
+            margin: 20px 0;
+            display: flex; 
+            gap: 10px; 
+            justify-content: center; 
+            flex-wrap: wrap; 
+        }
+
+        button { 
+            padding: 10px 18px; 
+            cursor: pointer; 
+            border: 1px solid #888; 
+            border-radius: 4px; 
+            font-weight: 600;
+            font-size: 14px;
+            transition: all 0.2s;
+            background-color: white;
+        }
+
+        .btn-save { background-color: #28a745; color: white; border: none; }
+        .btn-export { background-color: #007bff; color: white; border: none; }
+        .btn-add { background-color: #f8f9fa; color: #333; }
+        
+        button:hover { opacity: 0.85; transform: translateY(-1px); }
+        input[type="file"] { display: none; }
+
+        @media print {
+            .controls { display: none; }
+            body { background: white; padding: 0; }
+            .container { box-shadow: none; border: none; }
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <header>
+        <h2>"Orai uns pelos outros." <small style="font-weight: normal; font-size: 0.9rem;">(Tiago 5:16)</small></h2>
+    </header>
+    
+    <table id="prayerTable">
+        <thead>
+            <tr>
+                <th>Pedido(s) de Oração</th>
+                <th>Resposta(s) à Oração</th>
+            </tr>
+        </thead>
+        <tbody id="tableBody">
+            </tbody>
+    </table>
+</div>
+
+<div class="controls">
+    <button class="btn-add" onclick="addRow()">+ Nova Linha</button>
+    <button class="btn-save" onclick="saveData()">Salvar no Navegador</button>
+    <button class="btn-export" onclick="exportBackup()">Baixar Backup</button>
+    <button onclick="document.getElementById('importFile').click()">Recuperar Backup</button>
+    <input type="file" id="importFile" accept=".json" onchange="importBackup(event)">
+</div>
+
+<script>
+    const tableBody = document.getElementById('tableBody');
+
+    // Inicialização
+    window.onload = () => {
+        const savedData = JSON.parse(localStorage.getItem('diarioOracao')) || [];
+        if (savedData.length > 0) {
+            savedData.forEach(item => addRow(item.pedido, item.resposta));
+        } else {
+            for(let i=0; i<8; i++) addRow(); // Começa com 8 linhas padrão
+        }
+    };
+
+    // Adiciona uma nova linha à tabela
+    function addRow(pedido = '', resposta = '') {
+        const row = document.createElement('tr');
+        row.innerHTML = `
+            <td><textarea class="pedido">${pedido}</textarea></td>
+            <td><textarea class="resposta">${resposta}</textarea></td>
+        `;
+        tableBody.appendChild(row);
+    }
+
+    // Coleta os dados das células
+    function getData() {
+        const rows = document.querySelectorAll('#tableBody tr');
+        return Array.from(rows).map(row => ({
+            pedido: row.querySelector('.pedido').value,
+            resposta: row.querySelector('.resposta').value
+        })).filter(item => item.pedido.trim() !== "" || item.resposta.trim() !== "");
+    }
+
+    // Salva no LocalStorage
+    function saveData() {
+        const data = getData();
+        localStorage.setItem('diarioOracao', JSON.stringify(data));
+        alert('As orações foram salvas localmente!');
+    }
+
+    // Exporta arquivo JSON para backup
+    function exportBackup() {
+        const data = JSON.stringify(getData(), null, 2);
+        if (data === "[]") {
+            alert("Não há dados para exportar.");
+            return;
+        }
+        const blob = new Blob([data], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        const dataAtual = new Date().toISOString().slice(0,10);
+        a.href = url;
+        a.download = `backup_oracoes_${dataAtual}.json`;
+        a.click();
+    }
+
+    // Importa arquivo JSON de backup
+    function importBackup(event) {
+        const file = event.target.files[0];
+        if (!file) return;
+
+        const reader = new FileReader();
+        reader.onload = function(e) {
+            try {
+                const data = JSON.parse(e.target.result);
+                if (!Array.isArray(data)) throw new Error();
+                
+                if (confirm("Isso substituirá as orações atuais pelas do backup. Deseja continuar?")) {
+                    tableBody.innerHTML = '';
+                    data.forEach(item => addRow(item.pedido, item.resposta));
+                    saveData();
+                }
+            } catch (err) {
+                alert('Arquivo de backup inválido.');
+            }
+        };
+        reader.readAsText(file);
+        event.target.value = ''; // Reseta o input de arquivo
+    }
+</script>
+
+</body>
+</html>
